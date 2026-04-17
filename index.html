@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fuel Log" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <title>Fuel Log</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #080808;
+      --surface: #111111;
+      --surface2: #161616;
+      --border: #1e1e1e;
+      --gold: #c8a96e;
+      --gold-dim: #7a6540;
+      --green: #4a9e6a;
+      --rust: #b85c38;
+      --text: #e2d9c8;
+      --muted: #4a4a4a;
+      --dim: #2a2a2a;
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100dvh;
+      overscroll-behavior: none;
+    }
+
+    /* ── SETUP SCREEN ───────────────────────────── */
+    #setup-screen {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px calc(32px + var(--safe-bottom));
+      background: radial-gradient(ellipse at 50% 0%, #1a1408 0%, var(--bg) 70%);
+    }
+
+    .setup-logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 48px;
+      color: var(--gold);
+      margin-bottom: 8px;
+      letter-spacing: -1px;
+    }
+
+    .setup-sub {
+      font-size: 12px;
+      letter-spacing: 4px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 48px;
+    }
+
+    .setup-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .setup-card h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 22px;
+      font-weight: 400;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .setup-card p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    .field-group { margin-bottom: 16px; }
+
+    .field-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .field-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .field-input:focus { border-color: var(--gold-dim); }
+
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--gold);
+      color: #080808;
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity .15s;
+    }
+
+    .btn-primary:active { opacity: 0.8; }
+
+    /* ── MAIN APP ───────────────────────────────── */
+    #app { display: none; min-height: 100dvh; flex-direction: column; }
+    #app.visible { display: flex; }
+
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(16px + var(--safe-top)) 20px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 22px;
+      color: var(--gold);
+      letter-spacing: -0.5px;
+    }
+
+    .header-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+
+    .icon-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background .15s;
+      color: var(--text);
+    }
+
+    .icon-btn:active { background: var(--dim); }
+
+    /* ── STATS BAR ──────────────────────────────── */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stat-cell {
+      padding: 14px 12px;
+      border-right: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .stat-cell:last-child { border-right: none; }
+
+    .stat-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 20px;
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    .stat-lbl {
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ── TABS ───────────────────────────────────── */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      flex-shrink: 0;
+      padding: 12px 20px;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all .15s;
+      background: none;
+      border-top: none;
+      border-left: none;
+      border-right: none;
+      font-family: 'DM Sans', sans-serif;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      color: var(--gold);
+      border-bottom-color: var(--gold);
+    }
+
+    /* ── CONTENT ────────────────────────────────── */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px calc(80px + var(--safe-bottom));
+    }
+
+    /* ── ADD FILL-UP FORM ───────────────────────── */
+    .add-fab {
+      position: fixed;
+      bottom: calc(20px + var(--safe-bottom));
+      right: 20px;
+      background: var(--gold);
+      color: #080808;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 22px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      z-index: 40;
+      box-shadow: 0 4px 24px rgba(200,169,110,.25);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform .15s;
+    }
+
+    .add-fab:active { transform: scale(0.96); }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.7);
+      z-index: 60;
+      display: flex;
+      align-items: flex-end;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.hidden { display: none; }
+
+    .modal-sheet {
+      background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      padding: 24px 20px calc(24px + var(--safe-bottom));
+      width: 100%;
+      border-top: 1px solid var(--border);
+    }
+
+    .modal-handle {
+      width: 36px;
+      height: 4px;
+      background: var(--dim);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+
+    .modal-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 20px;
+      color: var(--gold);
+      margin-bottom: 20px;
+    }
+
+    /* ── CHART ──────────────────────────────────── */
+    .chart-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .chart-title {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    svg text { font-family: 'DM Mono', monospace !important; }
+
+    /* ── LOG LIST ───────────────────────────────── */
+    .log-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .log-date { font-size: 12px; color: var(--muted); }
+
+    .log-mpg {
+      font-family: 'DM Mono', monospace;
+      font-size: 24px;
+      color: var(--gold);
+      text-align: right;
+    }
+
+    .log-mpg-lbl { font-size: 9px; color: var(--muted); text-align: right; letter-spacing: 1px; }
+
+    .log-details {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .log-cost {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    /* ── DRIVE STATUS ───────────────────────────── */
+    .drive-banner {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .drive-status { font-size: 12px; color: var(--muted); }
+    .drive-status strong { color: var(--text); display: block; font-size: 13px; margin-bottom: 2px; }
+
+    .btn-sm {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-sm.gold {
+      background: var(--gold);
+      color: #080808;
+      border-color: var(--gold);
+      font-weight: 500;
+    }
+
+    /* ── TOAST ──────────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: calc(90px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a2a1a;
+      border: 1px solid #3a5a3a;
+      border-radius: 10px;
+      padding: 10px 18px;
+      color: var(--green);
+      font-size: 13px;
+      z-index: 100;
+      opacity: 0;
+      transition: all .3s;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── SETTINGS ───────────────────────────────── */
+    .settings-section {
+      margin-bottom: 24px;
+    }
+
+    .settings-title {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      padding-left: 4px;
+    }
+
+    .settings-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .settings-row {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .settings-row:last-child { border-bottom: none; }
+    .settings-row-label { font-size: 14px; color: var(--text); }
+    .settings-row-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .settings-row-val { font-size: 13px; color: var(--gold); font-family: 'DM Mono', monospace; }
+
+    .epa-badge {
+      display: inline-block;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 10px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      margin-left: 8px;
+    }
+
+    /* ── EMPTY STATE ────────────────────────────── */
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+
+    .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-text { font-size: 14px; line-height: 1.6; }
+
+    /* ── CHART CANVAS ───────────────────────────── */
+    canvas { max-width: 100%; }
+
+    .chart-svg-wrap {
+      width: 100%;
+      height: 180px;
+      position: relative;
+    }
+
+    .mini-chart {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── BACKUP INDICATOR ───────────────────────── */
+    .backup-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .backup-dot.syncing {
+      background: var(--gold);
+      animation: pulse 1s infinite;
+    }
+
+    .backup-dot.error { background: var(--rust); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    select.field-input {
+      -webkit-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a4a4a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     SETUP SCREEN
+══════════════════════════════════════════════ -->
+<div id="setup-screen">
+  <div class="setup-logo">⛽</div>
+  <div class="setup-sub">Fuel Log</div>
+
+  <div class="setup-card">
+    <h2>Set up your car</h2>
+    <p>This is stored on your device only. Anyone using this app enters their own vehicle info.</p>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Year</label>
+        <input class="field-input" id="s-year" type="number" placeholder="2002" min="1980" max="2030" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Make</label>
+        <input class="field-input" id="s-make" type="text" placeholder="Honda" />
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Model</label>
+      <input class="field-input" id="s-model" type="text" placeholder="Accord LX" />
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">EPA City MPG</label>
+        <input class="field-input" id="s-city" type="number" placeholder="24" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">EPA Hwy MPG</label>
+        <input class="field-input" id="s-hwy" type="number" placeholder="31" />
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Tank Size (gallons)</label>
+      <input class="field-input" id="s-tank" type="number" placeholder="17.1" step="0.1" />
+    </div>
+
+    <button class="btn-primary" onclick="saveSetup()">Get Started →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MAIN APP
+══════════════════════════════════════════════ -->
+<div id="app">
+
+  <div class="app-header">
+    <div>
+      <div class="header-title" id="car-title">Fuel Log</div>
+      <div class="header-sub" id="car-sub">Loading…</div>
+    </div>
+    <div class="header-actions">
+      <div class="icon-btn" id="drive-btn" onclick="handleDriveAction()" title="Google Drive Backup">☁</div>
+      <div class="icon-btn" onclick="showTab('settings')" title="Settings">⚙</div>
+    </div>
+  </div>
+
+  <div class="stats-bar" id="stats-bar">
+    <div class="stat-cell">
+      <div class="stat-val" id="s-avg-mpg">—</div>
+      <div class="stat-lbl">Avg MPG</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-val" id="s-total-spent">—</div>
+      <div class="stat-lbl">Total Spent</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-val" id="s-fill-ups">0</div>
+      <div class="stat-lbl">Fill-ups</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('dashboard')" id="tab-dashboard">Dashboard</button>
+    <button class="tab" onclick="showTab('log')" id="tab-log">Log</button>
+    <button class="tab" onclick="showTab('settings')" id="tab-settings">Settings</button>
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <div class="content" id="pane-dashboard">
+    <div class="chart-wrap">
+      <div class="chart-title">MPG per fill-up</div>
+      <div class="chart-svg-wrap">
+        <svg class="mini-chart" id="mpg-chart" viewBox="0 0 340 160" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">Cost per fill-up ($)</div>
+      <div class="chart-svg-wrap">
+        <svg class="mini-chart" id="cost-chart" viewBox="0 0 340 160" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">Price per gallon</div>
+      <div class="chart-svg-wrap">
+        <svg class="mini-chart" id="ppg-chart" viewBox="0 0 340 160" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOG TAB -->
+  <div class="content" id="pane-log" style="display:none">
+    <div id="log-list"></div>
+  </div>
+
+  <!-- SETTINGS TAB -->
+  <div class="content" id="pane-settings" style="display:none">
+
+    <div class="settings-section">
+      <div class="settings-title">Vehicle</div>
+      <div class="settings-card" id="vehicle-settings"></div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-title">Google Drive Backup</div>
+      <div class="drive-banner" id="drive-settings-banner">
+        <div>
+          <div class="drive-status">
+            <strong id="drive-settings-status">Not connected</strong>
+            <span id="drive-settings-sub">Connect to auto-backup every fill-up</span>
+          </div>
+        </div>
+        <button class="btn-sm gold" id="drive-settings-btn" onclick="handleDriveAction()">Connect</button>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-title">Data</div>
+      <div class="settings-card">
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-label">Export to CSV</div>
+            <div class="settings-row-sub">Download all fill-ups</div>
+          </div>
+          <button class="btn-sm" onclick="exportCSV()">Export</button>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-label">Reset vehicle</div>
+            <div class="settings-row-sub">Change car info</div>
+          </div>
+          <button class="btn-sm" onclick="resetSetup()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center; padding: 20px 0; font-size:11px; color: var(--muted);">
+      Fuel Log · Data stored on your device
+    </div>
+  </div>
+
+  <!-- FAB -->
+  <button class="add-fab" onclick="openAddModal()">
+    <span>⛽</span> Log Fill-up
+  </button>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     ADD FILL-UP MODAL
+══════════════════════════════════════════════ -->
+<div class="modal-overlay hidden" id="add-modal" onclick="closeModalOutside(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">New Fill-up</div>
+
+    <div class="field-group">
+      <label class="field-label">Date</label>
+      <input class="field-input" id="f-date" type="date" />
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Odometer</label>
+        <input class="field-input" id="f-odo" type="number" placeholder="65,000" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Gallons</label>
+        <input class="field-input" id="f-gal" type="number" step="0.001" placeholder="12.5" />
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Total Cost ($)</label>
+      <input class="field-input" id="f-cost" type="number" step="0.01" placeholder="45.00" />
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Notes (optional)</label>
+      <input class="field-input" id="f-notes" type="text" placeholder="Regular, Costco, etc." />
+    </div>
+
+    <button class="btn-primary" onclick="saveFillup()">Save Fill-up</button>
+    <button class="btn-sm" style="width:100%;margin-top:10px;text-align:center;" onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let car = null;
+let fillups = [];
+let driveToken = null;
+let driveFileId = null;
+let backupStatus = 'none'; // none | syncing | ok | error
+let activeTab = 'dashboard';
+
+// ══════════════════════════════════════════════
+// GOOGLE OAUTH CONFIG
+// ── IMPORTANT: Replace with your own Client ID ──
+// Get one free at console.cloud.google.com
+// ══════════════════════════════════════════════
+const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID_HERE';
+const SCOPES = 'https://www.googleapis.com/auth/drive.appdata';
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+window.addEventListener('load', () => {
+  car = JSON.parse(localStorage.getItem('fuellog_car') || 'null');
+  fillups = JSON.parse(localStorage.getItem('fuellog_data') || '[]');
+  driveFileId = localStorage.getItem('fuellog_drive_fileid') || null;
+  driveToken = localStorage.getItem('fuellog_drive_token') || null;
+
+  if (car) {
+    showApp();
+  } else {
+    document.getElementById('setup-screen').style.display = 'flex';
+    document.getElementById('app').style.display = 'none';
+  }
+
+  // Set today's date in add form
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('f-date').value = today;
+
+  // Handle OAuth redirect
+  const hash = window.location.hash;
+  if (hash.includes('access_token')) {
+    const params = new URLSearchParams(hash.substring(1));
+    driveToken = params.get('access_token');
+    localStorage.setItem('fuellog_drive_token', driveToken);
+    window.location.hash = '';
+    showToast('☁ Google Drive connected!');
+    updateDriveUI();
+    syncToDrive();
+  }
+});
+
+// ══════════════════════════════════════════════
+// SETUP
+// ══════════════════════════════════════════════
+function saveSetup() {
+  const year = document.getElementById('s-year').value.trim();
+  const make = document.getElementById('s-make').value.trim();
+  const model = document.getElementById('s-model').value.trim();
+  const city = document.getElementById('s-city').value;
+  const hwy = document.getElementById('s-hwy').value;
+  const tank = document.getElementById('s-tank').value;
+
+  if (!year || !make || !model) {
+    showToast('⚠ Please fill in year, make, and model', true);
+    return;
+  }
+
+  car = { year, make, model, city: +city || null, hwy: +hwy || null, tank: +tank || null };
+  localStorage.setItem('fuellog_car', JSON.stringify(car));
+  showApp();
+}
+
+function resetSetup() {
+  if (!confirm('Reset vehicle info? Your fill-up data will be kept.')) return;
+  localStorage.removeItem('fuellog_car');
+  car = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('setup-screen').style.display = 'flex';
+}
+
+// ══════════════════════════════════════════════
+// SHOW APP
+// ══════════════════════════════════════════════
+function showApp() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('app').classList.add('visible');
+
+  document.getElementById('car-title').textContent = `${car.year} ${car.make} ${car.model}`;
+  document.getElementById('car-sub').textContent =
+    car.city && car.hwy ? `EPA ${car.city} city / ${car.hwy} hwy` : 'Fuel Log Dashboard';
+
+  renderStats();
+  renderCharts();
+  renderLog();
+  renderVehicleSettings();
+  updateDriveUI();
+}
+
+// ══════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════
+function showTab(name) {
+  activeTab = name;
+  ['dashboard','log','settings'].forEach(t => {
+    document.getElementById('pane-' + t).style.display = t === name ? 'block' : 'none';
+    document.getElementById('tab-' + t).classList.toggle('active', t === name);
+  });
+  if (name === 'log') renderLog();
+}
+
+// ══════════════════════════════════════════════
+// STATS
+// ══════════════════════════════════════════════
+function computeStats() {
+  const sorted = [...fillups].sort((a, b) => new Date(a.date) - new Date(b.date));
+  let mpgs = [];
+  let totalCost = 0;
+
+  for (let i = 1; i < sorted.length; i++) {
+    const cur = sorted[i], prev = sorted[i - 1];
+    if (cur.odometer && prev.odometer && cur.gallons) {
+      const miles = cur.odometer - prev.odometer;
+      if (miles > 0 && miles < 800) mpgs.push(miles / cur.gallons);
+    }
+    if (cur.cost) totalCost += cur.cost;
+  }
+
+  if (sorted.length > 0 && sorted[0].cost) totalCost += sorted[0].cost;
+
+  return {
+    avgMpg: mpgs.length ? mpgs.reduce((a, b) => a + b, 0) / mpgs.length : null,
+    totalCost,
+    count: fillups.length,
+    mpgs,
+    sorted,
+  };
+}
+
+function renderStats() {
+  const s = computeStats();
+  document.getElementById('s-avg-mpg').textContent = s.avgMpg ? s.avgMpg.toFixed(1) : '—';
+  document.getElementById('s-total-spent').textContent = s.totalCost ? '$' + s.totalCost.toFixed(0) : '—';
+  document.getElementById('s-fill-ups').textContent = s.count;
+}
+
+// ══════════════════════════════════════════════
+// CHARTS (pure SVG, no library needed)
+// ══════════════════════════════════════════════
+function sparkline(svgId, data, color, prefix = '', suffix = '') {
+  const svg = document.getElementById(svgId);
+  if (!data.length) { svg.innerHTML = ''; return; }
+
+  const W = 340, H = 160, PAD = { t: 10, b: 30, l: 8, r: 8 };
+  const iW = W - PAD.l - PAD.r;
+  const iH = H - PAD.t - PAD.b;
+
+  const min = Math.min(...data), max = Math.max(...data);
+  const range = max - min || 1;
+
+  const xs = data.map((_, i) => PAD.l + (i / (data.length - 1 || 1)) * iW);
+  const ys = data.map(v => PAD.t + iH - ((v - min) / range) * iH);
+
+  // Area fill
+  const areaPoints = xs.map((x, i) => `${x},${ys[i]}`).join(' ');
+  const areaPath = `M${xs[0]},${ys[0]} ` +
+    xs.slice(1).map((x, i) => `L${x},${ys[i+1]}`).join(' ') +
+    ` L${xs[xs.length-1]},${PAD.t+iH} L${xs[0]},${PAD.t+iH} Z`;
+
+  // Line
+  const linePath = `M${xs[0]},${ys[0]} ` + xs.slice(1).map((x, i) => `L${x},${ys[i+1]}`).join(' ');
+
+  // EPA reference line
+  let refLine = '';
+  if (svgId === 'mpg-chart' && car && car.city && car.hwy) {
+    const epa = (car.city + car.hwy) / 2;
+    if (epa >= min && epa <= max) {
+      const refY = PAD.t + iH - ((epa - min) / range) * iH;
+      refLine = `<line x1="${PAD.l}" y1="${refY}" x2="${W-PAD.r}" y2="${refY}" stroke="#3a3a3a" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="${W - PAD.r - 2}" y="${refY - 4}" font-size="8" fill="#3a3a3a" text-anchor="end">EPA avg</text>`;
+    }
+  }
+
+  // X-axis labels (every ~5 points)
+  const step = Math.max(1, Math.floor(data.length / 5));
+  const labels = [];
+  // We'll just use index since we don't have dates in this simplified view
+
+  // Last dot + value
+  const lastX = xs[xs.length - 1], lastY = ys[ys.length - 1];
+  const lastVal = data[data.length - 1];
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="grad-${svgId}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${color}" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    ${refLine}
+    <path d="${areaPath}" fill="url(#grad-${svgId})"/>
+    <path d="${linePath}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="${lastX}" cy="${lastY}" r="4" fill="${color}"/>
+    <text x="${lastX}" y="${lastY - 8}" font-size="9" fill="${color}" text-anchor="middle">${prefix}${lastVal.toFixed(2)}${suffix}</text>
+  `;
+}
+
+function renderCharts() {
+  const s = computeStats();
+  const sorted = s.sorted;
+
+  // MPG per fill-up
+  const mpgData = [];
+  for (let i = 1; i < sorted.length; i++) {
+    const cur = sorted[i], prev = sorted[i - 1];
+    if (cur.odometer && prev.odometer && cur.gallons) {
+      const miles = cur.odometer - prev.odometer;
+      if (miles > 0 && miles < 800) mpgData.push(miles / cur.gallons);
+    }
+  }
+
+  // Cost per fill-up
+  const costData = sorted.filter(f => f.cost).map(f => f.cost);
+
+  // Price per gallon
+  const ppgData = sorted.filter(f => f.cost && f.gallons).map(f => f.cost / f.gallons);
+
+  sparkline('mpg-chart', mpgData, '#c8a96e', '', ' mpg');
+  sparkline('cost-chart', costData, '#4a9e6a', '$', '');
+  sparkline('ppg-chart', ppgData, '#b85c38', '$', '/gal');
+}
+
+// ══════════════════════════════════════════════
+// LOG
+// ══════════════════════════════════════════════
+function renderLog() {
+  const sorted = [...fillups].sort((a, b) => new Date(b.date) - new Date(a.date));
+  const el = document.getElementById('log-list');
+
+  if (!sorted.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">⛽</div><div class="empty-text">No fill-ups yet.<br>Tap Log Fill-up to add your first one.</div></div>`;
+    return;
+  }
+
+  // compute MPG per entry
+  const ascSorted = [...fillups].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const mpgMap = {};
+  for (let i = 1; i < ascSorted.length; i++) {
+    const cur = ascSorted[i], prev = ascSorted[i-1];
+    if (cur.odometer && prev.odometer && cur.gallons) {
+      const miles = cur.odometer - prev.odometer;
+      if (miles > 0 && miles < 800) mpgMap[cur.id] = miles / cur.gallons;
+    }
+  }
+
+  el.innerHTML = sorted.map(f => {
+    const mpg = mpgMap[f.id];
+    const ppg = f.cost && f.gallons ? (f.cost / f.gallons).toFixed(3) : null;
+    const dateStr = new Date(f.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return `
+      <div class="log-item">
+        <div>
+          <div class="log-date">${dateStr}</div>
+          <div class="log-details">
+            ${f.odometer ? f.odometer.toLocaleString() + ' mi · ' : ''}${f.gallons ? f.gallons.toFixed(3) + ' gal' : '—'}
+            ${ppg ? ' · $' + ppg + '/gal' : ''}
+            ${f.notes ? ' · ' + f.notes : ''}
+          </div>
+        </div>
+        <div>
+          <div class="log-mpg">${mpg ? mpg.toFixed(1) : '—'}</div>
+          <div class="log-mpg-lbl">${mpg ? 'MPG' : ''}</div>
+          <div class="log-cost" style="text-align:right">${f.cost ? '$' + f.cost.toFixed(2) : ''}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+// VEHICLE SETTINGS
+// ══════════════════════════════════════════════
+function renderVehicleSettings() {
+  if (!car) return;
+  const epa = car.city && car.hwy ? `${car.city} / ${car.hwy} mpg` : 'Not set';
+  document.getElementById('vehicle-settings').innerHTML = `
+    <div class="settings-row">
+      <div>
+        <div class="settings-row-label">${car.year} ${car.make} ${car.model}</div>
+        <div class="settings-row-sub">Tank: ${car.tank ? car.tank + ' gal' : 'not set'}</div>
+      </div>
+      <div class="settings-row-val">EPA ${epa}</div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════
+// ADD FILL-UP
+// ══════════════════════════════════════════════
+function openAddModal() {
+  document.getElementById('add-modal').classList.remove('hidden');
+  document.getElementById('f-odo').focus();
+}
+
+function closeModal() {
+  document.getElementById('add-modal').classList.add('hidden');
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('add-modal')) closeModal();
+}
+
+function saveFillup() {
+  const date = document.getElementById('f-date').value;
+  const odo = document.getElementById('f-odo').value;
+  const gal = document.getElementById('f-gal').value;
+  const cost = document.getElementById('f-cost').value;
+  const notes = document.getElementById('f-notes').value.trim();
+
+  if (!date) { showToast('⚠ Date is required', true); return; }
+  if (!cost && !gal) { showToast('⚠ Enter at least cost or gallons', true); return; }
+
+  const entry = {
+    id: Date.now(),
+    date,
+    odometer: odo ? +odo : null,
+    gallons: gal ? +gal : null,
+    cost: cost ? +cost : null,
+    notes: notes || null,
+  };
+
+  fillups.push(entry);
+  saveLocal();
+  closeModal();
+  clearForm();
+  renderStats();
+  renderCharts();
+  renderLog();
+  showToast('✓ Fill-up saved');
+  syncToDrive();
+}
+
+function clearForm() {
+  ['f-odo','f-gal','f-cost','f-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+}
+
+// ══════════════════════════════════════════════
+// LOCAL STORAGE
+// ══════════════════════════════════════════════
+function saveLocal() {
+  localStorage.setItem('fuellog_data', JSON.stringify(fillups));
+}
+
+// ══════════════════════════════════════════════
+// GOOGLE DRIVE BACKUP
+// ══════════════════════════════════════════════
+function handleDriveAction() {
+  if (driveToken) {
+    syncToDrive(true); // manual sync
+  } else {
+    connectDrive();
+  }
+}
+
+function connectDrive() {
+  const redirectUri = encodeURIComponent(window.location.href.split('#')[0]);
+  const url = `https://accounts.google.com/o/oauth2/v2/auth?` +
+    `client_id=${encodeURIComponent(GOOGLE_CLIENT_ID)}` +
+    `&redirect_uri=${redirectUri}` +
+    `&response_type=token` +
+    `&scope=${encodeURIComponent(SCOPES)}` +
+    `&prompt=consent`;
+
+  window.location.href = url;
+}
+
+async function syncToDrive(manual = false) {
+  if (!driveToken) return;
+
+  backupStatus = 'syncing';
+  updateDriveUI();
+
+  const payload = JSON.stringify({ car, fillups, exportedAt: new Date().toISOString() });
+
+  try {
+    if (!driveFileId) {
+      // Check if file exists
+      const listRes = await fetch(
+        `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name='fuellog.json'`,
+        { headers: { Authorization: 'Bearer ' + driveToken } }
+      );
+      const listData = await listRes.json();
+
+      if (listData.files && listData.files.length > 0) {
+        driveFileId = listData.files[0].id;
+        localStorage.setItem('fuellog_drive_fileid', driveFileId);
+      }
+    }
+
+    if (driveFileId) {
+      // Update existing file
+      await fetch(`https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=media`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: 'Bearer ' + driveToken,
+          'Content-Type': 'application/json',
+        },
+        body: payload,
+      });
+    } else {
+      // Create new file
+      const meta = { name: 'fuellog.json', parents: ['appDataFolder'] };
+      const form = new FormData();
+      form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+      form.append('file', new Blob([payload], { type: 'application/json' }));
+
+      const createRes = await fetch(
+        `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`,
+        { method: 'POST', headers: { Authorization: 'Bearer ' + driveToken }, body: form }
+      );
+      const createData = await createRes.json();
+      if (createData.id) {
+        driveFileId = createData.id;
+        localStorage.setItem('fuellog_drive_fileid', driveFileId);
+      }
+    }
+
+    backupStatus = 'ok';
+    if (manual) showToast('☁ Synced to Google Drive');
+  } catch (err) {
+    console.error('Drive sync error:', err);
+    backupStatus = 'error';
+    if (manual) showToast('⚠ Drive sync failed', true);
+    // Token may be expired
+    if (err.status === 401) {
+      driveToken = null;
+      localStorage.removeItem('fuellog_drive_token');
+    }
+  }
+
+  updateDriveUI();
+}
+
+async function restoreFromDrive() {
+  if (!driveToken || !driveFileId) return;
+  try {
+    const res = await fetch(
+      `https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`,
+      { headers: { Authorization: 'Bearer ' + driveToken } }
+    );
+    const data = await res.json();
+    if (data.fillups) {
+      fillups = data.fillups;
+      if (data.car && !car) {
+        car = data.car;
+        localStorage.setItem('fuellog_car', JSON.stringify(car));
+      }
+      saveLocal();
+      renderStats();
+      renderCharts();
+      renderLog();
+      showToast('☁ Restored from Google Drive');
+    }
+  } catch (e) {
+    showToast('⚠ Could not restore from Drive', true);
+  }
+}
+
+function updateDriveUI() {
+  const btn = document.getElementById('drive-btn');
+  const dot = backupStatus === 'ok' ? '🟢' : backupStatus === 'syncing' ? '🟡' : backupStatus === 'error' ? '🔴' : '☁';
+  btn.textContent = dot;
+
+  const statusEl = document.getElementById('drive-settings-status');
+  const subEl = document.getElementById('drive-settings-sub');
+  const btnEl = document.getElementById('drive-settings-btn');
+
+  if (driveToken) {
+    statusEl.textContent = backupStatus === 'ok' ? 'Connected & synced' :
+                           backupStatus === 'syncing' ? 'Syncing…' :
+                           backupStatus === 'error' ? 'Sync error' : 'Connected';
+    subEl.textContent = 'Auto-backs up every fill-up';
+    btnEl.textContent = 'Sync now';
+    btnEl.className = 'btn-sm';
+  } else {
+    statusEl.textContent = 'Not connected';
+    subEl.textContent = 'Connect to auto-backup every fill-up';
+    btnEl.textContent = 'Connect';
+    btnEl.className = 'btn-sm gold';
+  }
+}
+
+// ══════════════════════════════════════════════
+// EXPORT CSV
+// ══════════════════════════════════════════════
+function exportCSV() {
+  const sorted = [...fillups].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const rows = [['Date', 'Odometer', 'Gallons', 'Cost', 'PPG', 'Notes']];
+  sorted.forEach(f => {
+    const ppg = f.cost && f.gallons ? (f.cost / f.gallons).toFixed(3) : '';
+    rows.push([f.date, f.odometer || '', f.gallons || '', f.cost || '', ppg, f.notes || '']);
+  });
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = `${car.year}-${car.make}-${car.model}-fuellog.csv`.replace(/\s+/g, '-');
+  a.click();
+}
+
+// ══════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = isError ? '#2a1a1a' : '#1a2a1a';
+  t.style.borderColor = isError ? '#5a3a3a' : '#3a5a3a';
+  t.style.color = isError ? '#e07070' : 'var(--green)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ══════════════════════════════════════════════
+// SERVICE WORKER REGISTRATION
+// ══════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(console.error);
+}
+</script>
+</body>
+</html>
